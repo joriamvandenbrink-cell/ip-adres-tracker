@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live locatie</title>
+
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+}
+button {
+  padding: 15px;
+  font-size: 18px;
+  margin: 15px;
+}
+#map {
+  height: 70vh;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Deel je live locatie</h2>
+<p>Je locatie wordt gedeeld zolang deze pagina open is.</p>
+
+<button onclick="startTracking()">Deel mijn locatie</button>
+<p id="status"></p>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let map, marker;
+
+function startTracking() {
+  if (!navigator.geolocation) {
+    alert("Locatie niet ondersteund");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(updateLocation, showError, {
+    enableHighAccuracy: true,
+    maximumAge: 0,
+    timeout: 5000
+  });
+
+  document.getElementById("status").innerText =
+    "Live locatie actief 🔴";
+}
+
+function updateLocation(position) {
+  const lat = position.coords.latitude;
+  const lon = position.coords.longitude;
+
+  if (!map) {
+    map = L.map("map").setView([lat, lon], 16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap"
+    }).addTo(map);
+
+    marker = L.marker([lat, lon]).addTo(map);
+  } else {
+    marker.setLatLng([lat, lon]);
+    map.setView([lat, lon]);
+  }
+
+  fetch("https://formspree.io/f/mwvkkyka", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Accept": "application/json"
+  },
+  body: JSON.stringify({
+    latitude: lat,
+    longitude: lon,
+    maps: "https://www.google.com/maps?q=" + lat + "," + lon,
+    tijd: new Date().toLocaleString()
+  })
+})
+.then(response => console.log("Formspree status:", response.status))
+.catch(error => console.error("Formspree fout:", error));
+
+    })
+  });
+}
+
+function showError() {
+  document.getElementById("status").innerText =
+    "Locatie ophalen mislukt";
+}
+</script>
+
+</body>
+</html>
+
+
